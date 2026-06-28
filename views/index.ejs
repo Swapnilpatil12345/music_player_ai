@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Basic Music Player</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        background: #f5f7fb;
+      }
+      
+      .player {
+        width: 360px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+      }
+
+      .song-title {
+        margin: 0 0 14px;
+        text-align: center;
+      }
+
+      .slider {
+        width: 100%;
+      }
+
+      .time-row {
+        margin-top: 6px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #4b5563;
+      }
+
+      .controls {
+        margin-top: 16px;
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      .volume-control {
+        margin-top: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .volume-control label {
+        font-size: 14px;
+        min-width: 58px;
+      }
+
+      button {
+        border: none;
+        border-radius: 8px;
+        padding: 10px 14px;
+        background: #1f2937;
+        color: #fff;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #111827;
+      }
+
+      .song-list {
+        margin-top: 14px;
+        padding: 0;
+        list-style: none;
+        max-height: 180px;
+        overflow-y: auto;
+        border-top: 1px solid #e5e7eb;
+      }
+      .song-item {
+        padding: 10px 6px;
+        border-bottom: 1px solid #f3f4f6;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .song-item:hover {
+        background: #f9fafb;
+      }
+      .song-item.active {
+        background: #e5edff;
+        color: #1d4ed8;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="player">
+      <h2 class="song-title" id="song-title">Song Name</h2>
+
+      <input
+        class="slider"
+        id="progress-slider"
+        type="range"
+        min="0"
+        max="100"
+        value="0"
+      />
+      
+      <div class="time-row">
+        <span id="current-time">00:00</span>
+        <span id="total-time">00:00</span>
+      </div>
+
+      <p id="status-ui-message">Status: Loading Songs....</p>
+
+      <div class="controls">
+        <button type="button" id="prev-btn">Previous</button>
+        <button type="button" id="play-btn">Play</button>
+        <button type="button" id="next-btn">Next</button>
+      </div>
+
+      <div class="volume-control">
+        <label for="volume-slider">Volume</label>
+        <input
+          class="slider"
+          id="volume-slider"
+          type="range"
+          min="0"
+          max="100"
+          value="80"
+        />
+      </div>
+
+      <ul id="song-list" class="song-list"></ul>
+    </main>
+
+    <script>
+     const audio = new Audio();
+     const playButton = document.getElementById("play-btn");
+     const previousButton = document.getElementById("prev-btn");
+     const nextButton = document.getElementById("next-btn");
+     const progressBar = document.getElementById("progress-slider");
+     const volumeSlider = document.getElementById("volume-slider");
+     const debugValues = document.getElementById("debug-values");
+     const songTitle = document.getElementById("song-title");
+     const statusUiMessage = document.getElementById("status-ui-message");
+     const currentSongTime = document.getElementById("current-time");
+     const songCompletionTime = document.getElementById("total-time");
+     const songList = document.getElementById("song-list");
+     let currentSongIndex = 0;
+     let songsLibrary = [];
+
+     function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+     }
+
+     async function fetchSongsFromBackend() {
+      const response = await fetch('/api/songs');
+      songsLibrary = await response.json();
+      statusUiMessage.innerHTML = `Status: ${songsLibrary.length} songs loaded`;
+      console.log(`Fetched ${songsLibrary.length} songs`);
+     }
+     
+     async function loadSongsIntoList(){
+      songsLibrary.forEach(song =>{
+        const listItem = document.createElement('li');
+        listItem.id = song.id;
+        listItem.classList.add('song-item');
+        listItem.innerText = song.title;
+        songList.appendChild(listItem);
+      }) 
+     }
+     
+     //  fetch songs from backend and load them into the list
+     fetchSongsFromBackend().then(()=>{
+      loadSongsIntoList();
+     })
+     audio.volume = Number(volumeSlider.value) / 100;
+     
+     songList.addEventListener("click", async (e) => {
+      const clickedSongItem = e.target.closest(".song-item");
+      if (!clickedSongItem) return;
+      const songId = Number(clickedSongItem.id);
+      const clickedSong = songsLibrary.find((song) => song.id === songId);
+      if (!clickedSong) return;
+      currentSongIndex = songsLibrary.findIndex((song) => song.id === songId);
+      audio.src = clickedSong.url;
+      songTitle.textContent = clickedSong.title;
+      audio.load();
+      progressBar.value = 0;
+      await safelyPlayAudio();
+      playButton.textContent = "Pause";
+    });
+
+     async function safelyPlayAudio(){
+      try{
+        await audio.play();
+      }
+      catch(err){
+        statusUiMessage.innerHTML = 'please wait for the song to load';
+        await sleep(100);
+        statusUiMessage.innerHTML = 'Enjoy the song';
+        console.error('Failed to play audio:', err);
+      }
+     }
+
+     playButton.addEventListener('click', async ()=>{
+      console.log(songsLibrary);
+      console.log(audio.src);
+        
+        console.log(songsLibrary);
+        console.log(audio.src);
+
+        if(audio.src ==='' || !audio.src){
+          audio.src = songsLibrary[currentSongIndex].url;
+          songTitle.innerHTML = songsLibrary[currentSongIndex].title;
+          audio.load();
+          safelyPlayAudio();
+          playButton.innerHTML = 'Pause';
+        }
+        else if(audio.paused){
+          playButton.innerHTML = 'Pause';
+          await safelyPlayAudio();
+        }
+        else{
+          playButton.innerHTML = 'Play';
+          audio.pause();
+        }
+    })
+
+    async function playNextSong(){
+      currentSongIndex = (currentSongIndex + 1) % songsLibrary.length;
+      audio.src = songsLibrary[currentSongIndex].url;
+      songTitle.innerHTML = songsLibrary[currentSongIndex].title;
+      await audio.load();
+      progressBar.value = 0;
+      await safelyPlayAudio();
+      playButton.innerHTML = 'Pause';
+      songCompletionTime.innerText = audio.duration;
+    }
+
+    nextButton.addEventListener('click', async ()=>{
+      await playNextSong();
+    })
+
+    audio.addEventListener('ended', async ()=>{
+      await playNextSong();
+    })
+
+    previousButton.addEventListener('click', async ()=>{
+      currentSongIndex = currentSongIndex - 1;
+      if(currentSongIndex < 0){
+        currentSongIndex = songsLibrary.length - 1;
+      }
+      audio.src = songsLibrary[currentSongIndex].url;
+      songTitle.innerHTML = songsLibrary[currentSongIndex].title;
+      await audio.load();
+      progressBar.value = 0;
+      await safelyPlayAudio();
+      playButton.innerHTML = 'Pause';
+    })
+
+    progressBar.addEventListener('input', ()=>{
+      audio.currentTime = (Number(progressBar.value) / 100) * Number(audio.duration);
+    })
+
+    audio.addEventListener('timeupdate', ()=>{
+      progressBar.value = (audio.currentTime / audio.duration)*100;
+      currentSongTime.innerText = audio.currentTime.toFixed(2);
+      songCompletionTime.innerText = audio.duration.toFixed(2);
+    })
+
+    volumeSlider.addEventListener('input', ()=>{
+      audio.volume = Number(volumeSlider.value)/100;
+    })
+    
+    </script>
+  </body>
+</html>

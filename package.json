@@ -1,0 +1,33 @@
+{
+  "name": "music_recommend",
+  "version": "1.0.0",
+  "description": "This is a music player powered by AI features",
+  "homepage": "https://github.com/Swapnilpatil12345/music_player_ai#readme",
+  "bugs": {
+    "url": "https://github.com/Swapnilpatil12345/music_player_ai/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Swapnilpatil12345/music_player_ai.git"
+  },
+  "license": "ISC",
+  "author": "Swapnil",
+  "type": "module",
+  "main": "app.js",
+  "scripts": {
+    "test": "node --test",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "ejs": "^6.0.1",
+    "express": "^5.2.1",
+    "logger": "^0.0.1",
+    "morgan": "^1.11.0",
+    "nodemon": "^3.1.14",
+    "winston": "^3.19.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.2.2"
+  }
+}
